@@ -19,3 +19,4 @@ data/raw/malicious_phish.csv
 # OS specific files
 .DS_Store
 Thumbs.db
+
