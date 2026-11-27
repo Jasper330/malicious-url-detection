@@ -1,0 +1,4 @@
+Model,Accuracy,Precision,Recall,F1-Score,ROC-AUC
+Baseline Logistic Regression,86.53%,87.48%,85.27%,86.36%,0.9442
+Baseline CNN,88.60%,89.28%,87.73%,88.50%,0.9573
+Proposed CNN-BiLSTM,88.10%,91.81%,83.67%,87.55%,0.9558

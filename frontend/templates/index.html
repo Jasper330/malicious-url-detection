@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deep Learning Malicious URL Detection | VJIT CSE (AI&ML)</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <i class="fa-solid fa-shield-halved brand-icon"></i>
+      <div>
+        <div class="brand-title">CYBERSCAN AI</div>
+        <div class="brand-sub">Character-Level Deep Learning URL Classifier</div>
+      </div>
+    </div>
+    <div class="nav-meta">
+      <span class="badge badge-tech"><i class="fa-solid fa-microchip"></i> CNN-BiLSTM</span>
+      <span class="badge badge-tech"><i class="fa-solid fa-graduation-cap"></i> VJIT Major Project Stage-I</span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+
+    <!-- Tab Navigation -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('scanner')">
+        <i class="fa-solid fa-magnifying-glass"></i> Single URL Scanner
+      </button>
+      <button class="tab-btn" onclick="switchTab('batch')">
+        <i class="fa-solid fa-file-csv"></i> Batch CSV Scanner
+      </button>
+      <button class="tab-btn" onclick="switchTab('dashboard')">
+        <i class="fa-solid fa-chart-line"></i> Model Dashboard & Metrics
+      </button>
+      <button class="tab-btn" onclick="switchTab('research')">
+        <i class="fa-solid fa-book-open"></i> Research Papers & Architecture
+      </button>
+    </nav>
+
+    <!-- TAB 1: URL SCANNER -->
+    <section id="tab-scanner" class="tab-content active">
+      <div class="card card-glow">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-radar text-cyan"></i> Real-Time URL Security Scanner</h2>
+          <p class="subtitle">Enter any URL to perform real-time character-level feature extraction and sequence-based classification.</p>
+        </div>
+
+        <div class="scanner-input-group">
+          <div class="input-wrapper">
+            <i class="fa-solid fa-link input-icon"></i>
+            <input type="text" id="url-input" placeholder="e.g., https://paypal-account-security-update.com/login.php" autocomplete="off">
+            <button class="clear-btn" onclick="document.getElementById('url-input').value=''"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <button class="btn btn-primary" id="btn-scan" onclick="scanUrl()">
+            <i class="fa-solid fa-bolt"></i> Scan URL
+          </button>
+        </div>
+
+        <!-- Quick Sample Test Buttons -->
+        <div class="samples-row">
+          <span class="samples-label">Quick Test Samples:</span>
+          <button class="btn-sample btn-sample-safe" onclick="setSample('https://en.wikipedia.org/wiki/Deep_learning')">
+            <i class="fa-solid fa-circle-check"></i> Wikipedia (Benign)
+          </button>
+          <button class="btn-sample btn-sample-safe" onclick="setSample('https://github.com/torvalds/linux')">
+            <i class="fa-solid fa-circle-check"></i> GitHub (Benign)
+          </button>
+          <button class="btn-sample btn-sample-danger" onclick="setSample('http://barrybcrow.000webhostapp.com')">
+            <i class="fa-solid fa-triangle-exclamation"></i> Webhost Phishing
+          </button>
+          <button class="btn-sample btn-sample-danger" onclick="setSample('http://104.168.198.194/arm7')">
+            <i class="fa-solid fa-bug"></i> IP Malware Link
+          </button>
+          <button class="btn-sample btn-sample-danger" onclick="setSample('http://virginiabeachautobody.com/index.php?view=article')">
+            <i class="fa-solid fa-skull"></i> Defacement URL
+          </button>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="scanner-loading" class="spinner-wrapper" style="display: none;">
+          <div class="spinner"></div>
+          <p>Extracting character sequences & passing through CNN-BiLSTM...</p>
+        </div>
+
+        <!-- Scan Result Area -->
+        <div id="scan-result" class="result-box" style="display: none;">
+          <div class="result-top-bar">
+            <div>
+              <span class="result-label">VERDICT:</span>
+              <span id="verdict-badge" class="badge-verdict">MALICIOUS</span>
+              <span id="risk-badge" class="badge-risk">CRITICAL RISK</span>
+            </div>
+            <div class="confidence-box">
+              <span class="conf-title">Model Confidence:</span>
+              <span id="conf-val" class="conf-number">98.4%</span>
+            </div>
+          </div>
+
+          <!-- Confidence Bar -->
+          <div class="conf-bar-bg">
+            <div id="conf-bar-fill" class="conf-bar-fill" style="width: 98%;"></div>
+          </div>
+
+          <!-- URL Breakdown Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-title"><i class="fa-solid fa-ruler-horizontal"></i> URL Length</div>
+              <div id="res-length" class="metric-val">68 chars</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title"><i class="fa-solid fa-chart-simple"></i> Shannon Entropy</div>
+              <div id="res-entropy" class="metric-val">4.32</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title"><i class="fa-solid fa-network-wired"></i> Raw IP Address</div>
+              <div id="res-ip" class="metric-val">No</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title"><i class="fa-solid fa-circle-nodes"></i> Token Count</div>
+              <div id="res-tokens" class="metric-val">68 tokens</div>
+            </div>
+          </div>
+
+          <!-- Analysis & Explanation -->
+          <div class="analysis-box">
+            <h4><i class="fa-solid fa-brain text-cyan"></i> Sequence Reasoning & Heuristics</h4>
+            <p id="res-explanation" class="text-explain"></p>
+          </div>
+
+          <!-- Prediction Limitations Notice -->
+          <div class="notice-box">
+            <i class="fa-solid fa-circle-info text-yellow"></i>
+            <div>
+              <strong>Academic & System Limitations:</strong>
+              <p id="res-limitations"></p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH CSV SCANNER -->
+    <section id="tab-batch" class="tab-content">
+      <div class="card card-glow">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-file-csv text-cyan"></i> High-Throughput Batch URL Classifier</h2>
+          <p class="subtitle">Upload a CSV file containing a list of URLs to scan and inspect in bulk.</p>
+        </div>
+
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('csv-file-input').click()">
+          <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+          <h3>Click to browse or drag & drop CSV file here</h3>
+          <p>Supported file: .csv (with column 'url', 'link' or first column text)</p>
+          <input type="file" id="csv-file-input" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
+        </div>
+
+        <div id="batch-file-info" class="file-info-row" style="display: none;">
+          <div><i class="fa-solid fa-file-lines text-cyan"></i> <strong id="batch-filename">urls.csv</strong></div>
+          <button class="btn btn-primary" id="btn-batch-scan" onclick="uploadAndScanBatch()">
+            <i class="fa-solid fa-play"></i> Run Batch Classification
+          </button>
+        </div>
+
+        <div id="batch-loading" class="spinner-wrapper" style="display: none;">
+          <div class="spinner"></div>
+          <p>Processing batch URLs through CNN-BiLSTM inference pipeline...</p>
+        </div>
+
+        <!-- Batch Results Section -->
+        <div id="batch-results-area" style="display: none;">
+          <div class="batch-summary-cards">
+            <div class="summary-card">
+              <div class="sum-title">Total URLs</div>
+              <div id="batch-total" class="sum-val">0</div>
+            </div>
+            <div class="summary-card sum-malicious">
+              <div class="sum-title">Malicious Detected</div>
+              <div id="batch-mal" class="sum-val">0</div>
+            </div>
+            <div class="summary-card sum-legitimate">
+              <div class="sum-title">Legitimate Verified</div>
+              <div id="batch-leg" class="sum-val">0</div>
+            </div>
+            <button class="btn btn-export" onclick="exportBatchCSV()">
+              <i class="fa-solid fa-download"></i> Export Results CSV
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>URL String</th>
+                  <th>Verdict</th>
+                  <th>Confidence</th>
+                  <th>Risk Tier</th>
+                  <th>Entropy</th>
+                </tr>
+              </thead>
+              <tbody id="batch-table-body">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL DASHBOARD & METRICS -->
+    <section id="tab-dashboard" class="tab-content">
+      <div class="card card-glow">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-chart-pie text-cyan"></i> Test Set Evaluation & Benchmark Comparison</h2>
+          <p class="subtitle">Empirical test set metrics (3,000 holdout URLs) comparing Logistic Regression, Baseline CNN, and Proposed CNN-BiLSTM.</p>
+        </div>
+
+        <!-- Benchmark Comparison Table -->
+        <div class="table-responsive mb-4">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model Architecture</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall (Detection Rate)</th>
+                <th>F1-Score</th>
+                <th>ROC-AUC</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Baseline Logistic Regression</strong> (Lexical + Char N-grams)</td>
+                <td>86.53%</td>
+                <td>87.48%</td>
+                <td>85.27%</td>
+                <td>86.36%</td>
+                <td>0.9442</td>
+              </tr>
+              <tr>
+                <td><strong>Baseline CNN</strong> (Character Conv1D Layers)</td>
+                <td>88.60%</td>
+                <td>89.28%</td>
+                <td>87.73%</td>
+                <td>88.50%</td>
+                <td>0.9573</td>
+              </tr>
+              <tr class="row-highlight">
+                <td><i class="fa-solid fa-star text-yellow"></i> <strong>Proposed CNN-BiLSTM</strong> (Character Embed + Conv1D + BiLSTM)</td>
+                <td><strong class="text-green">88.10%</strong></td>
+                <td><strong class="text-green">91.81%</strong></td>
+                <td>83.67%</td>
+                <td><strong class="text-green">87.55%</strong></td>
+                <td>0.9558</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Visual Plots Grid -->
+        <div class="plots-grid">
+          <div class="plot-card">
+            <h3><i class="fa-solid fa-chart-column text-cyan"></i> Model Benchmark Comparison</h3>
+            <img src="/evaluation_assets/model_comparison.png" alt="Model Comparison Bar Chart" class="plot-img">
+          </div>
+          <div class="plot-card">
+            <h3><i class="fa-solid fa-table-cells text-cyan"></i> Confusion Matrix (Proposed Model)</h3>
+            <img src="/evaluation_assets/confusion_matrix.png" alt="Confusion Matrix" class="plot-img">
+          </div>
+          <div class="plot-card">
+            <h3><i class="fa-solid fa-bezier-curve text-cyan"></i> ROC Curves Comparison</h3>
+            <img src="/evaluation_assets/roc_curves.png" alt="ROC Curves" class="plot-img">
+          </div>
+          <div class="plot-card">
+            <h3><i class="fa-solid fa-chart-line text-cyan"></i> Training Convergence Curves</h3>
+            <img src="/evaluation_assets/training_curves.png" alt="Training Curves" class="plot-img">
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 4: RESEARCH PAPERS & ARCHITECTURE -->
+    <section id="tab-research" class="tab-content">
+      <div class="card card-glow">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-book-bookmark text-cyan"></i> Mandatory Research Basis & Proposed Architecture</h2>
+          <p class="subtitle">Direct synthesis of the foundational peer-reviewed research papers guiding this major project implementation.</p>
+        </div>
+
+        <!-- Research Papers Cards -->
+        <div class="papers-grid">
+          <div class="paper-card">
+            <span class="paper-badge">PAPER 1 &bull; Scientific Reports 2025</span>
+            <h3>An Integrated CSPPC and BiLSTM Framework for Malicious URL Detection</h3>
+            <p class="paper-meta"><strong>Authors:</strong> Jinyang Zhou, Kun Zhang, Anas Bilal, Y. Zhou, Y. Fan, W. Pan, Qi Peng</p>
+            <p class="paper-meta"><strong>Journal:</strong> Nature Scientific Reports (Vol. 15, Article No. 6659, Feb 2025) | <em>DOI: 10.1038/s41598-025-91148-z</em></p>
+            <ul class="paper-bullets">
+              <li><strong>Key Contribution:</strong> Demonstrates that Bidirectional LSTM (BiLSTM) effectively captures long-range dependencies in both directions across URL strings, outperforming unidirectional sequence models.</li>
+              <li><strong>Architecture:</strong> Character embedding coupled with multi-scale feature pooling and spatial context learning for zero-day attack identification.</li>
+              <li><strong>Limitation Addressed:</strong> Overcomes static blacklist failure against algorithmically generated domains (DGA) and targeted spear-phishing.</li>
+            </ul>
+          </div>
+
+          <div class="paper-card">
+            <span class="paper-badge">PAPER 2 &bull; Algorithms (MDPI) 2025</span>
+            <h3>Effective Detection of Malicious Uniform Resource Locator (URLs) Using Deep-Learning Techniques</h3>
+            <p class="paper-meta"><strong>Authors:</strong> Yirga Yayeh Munaye, Aneas Bekele Workneh, Yenework Belayneh Chekol, Atinkut Molla Mekonen</p>
+            <p class="paper-meta"><strong>Journal:</strong> MDPI Algorithms (Vol. 18, Issue 6, Art. 355, June 2025) | <em>DOI: 10.3390/a18060355</em></p>
+            <ul class="paper-bullets">
+              <li><strong>Key Contribution:</strong> Proposed the <em>Char2B</em> model combining Character-Level representation with 1D Convolutional Neural Network (Conv1D) layers to capture localized lexical n-gram patterns.</li>
+              <li><strong>Empirical Evidence:</strong> Evaluated on 87,216 URLs (DMOZ, PhishTank, Any.Run) attaining 98.50% accuracy and lowered false-alarm rate (FPR 0.017).</li>
+              <li><strong>Design Adoption:</strong> Justifies our use of Conv1D (kernel_size=3, filters=128) as the local feature extractor preceding the BiLSTM layer.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Architecture Flow Diagram Display -->
+        <div class="arch-showcase">
+          <h3><i class="fa-solid fa-diagram-project text-cyan"></i> End-to-End System Architecture</h3>
+          <p class="subtitle">Complete seven-layer processing hierarchy designed and deployed in this project:</p>
+          <div class="text-center mt-3">
+            <img src="/diagrams_assets/system_architecture.png" alt="System Architecture Diagram" class="arch-img">
+          </div>
+        </div>
+
+        <!-- UML Diagrams Grid -->
+        <h3 class="mt-4"><i class="fa-solid fa-sitemap text-cyan"></i> System Specification & UML Diagrams</h3>
+        <div class="diagrams-grid">
+          <div class="diagram-thumb">
+            <h4>Data Flow Diagram (Level 1 DFD)</h4>
+            <img src="/diagrams_assets/data_flow_diagram.png" alt="Data Flow Diagram">
+          </div>
+          <div class="diagram-thumb">
+            <h4>UML Class Diagram</h4>
+            <img src="/diagrams_assets/uml_class_diagram.png" alt="UML Class Diagram">
+          </div>
+          <div class="diagram-thumb">
+            <h4>UML Sequence Diagram</h4>
+            <img src="/diagrams_assets/uml_sequence_diagram.png" alt="UML Sequence Diagram">
+          </div>
+          <div class="diagram-thumb">
+            <h4>UML State Chart Diagram</h4>
+            <img src="/diagrams_assets/uml_state_chart.png" alt="UML State Chart Diagram">
+          </div>
+          <div class="diagram-thumb">
+            <h4>UML Activity Diagram</h4>
+            <img src="/diagrams_assets/uml_activity_diagram.png" alt="UML Activity Diagram">
+          </div>
+        </div>
+
+        <!-- Academic Affiliation Footer Card -->
+        <div class="vjit-card">
+          <i class="fa-solid fa-building-columns vjit-icon"></i>
+          <div>
+            <h3>Vidya Jyothi Institute of Technology (An Autonomous Institution)</h3>
+            <p>Department of Computer Science & Engineering (Artificial Intelligence & Machine Learning)</p>
+            <p class="text-muted">Approved by AICTE, Accredited by NAAC & NBA, Permanently Affiliated to JNTUH &bull; Academic Year 2025–2026</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Project Stage-I Internal Examination Submission &bull; B.Tech CSE (AI & ML) &bull; Team: 4 Students &bull; 2025–2026</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
